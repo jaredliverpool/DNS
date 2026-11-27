@@ -1,17 +1,18 @@
 # DNS
 Configured default routing, DNS resolution, and static hostname mappings in Cisco Packet Tracer. Verified network connectivity and analyzed DNS queries, responses, and ICMP traffic using Simulation Mode.
 
-# OSPF-Part-2
-In this project, I will configure the new serial connection between R1 and R2 as well as troubleshooting OSPF issues in the routers.
 
 ## Platforms Leveraged
 - Cisco Packet Tracer
 
 ##  Scenario
 
-My job is to configure all the routers in network and enable OSPF on them so that PC1 can send traffic through the devices in a timely manner as well as connect to the internet. 
+A small organization requires Internet connectivity and reliable DNS resolution for its internal network. As the network engineer, I am tasked with configuring a default route on the edge router (R1) and implementing Cloudflare's public DNS server (1.1.1.1) across the router and three client workstations.
 
-<img width="820" height="286" alt="Screenshot 2026-05-11 at 4 19 04 PM" src="https://github.com/user-attachments/assets/38642df8-6077-451f-944f-b26155898ef5" />
+Additionally, static hostname mappings must be configured on R1 to enable local name resolution. Using Cisco Packet Tracer's Simulation Mode, I will verify connectivity, test internal and external hostname resolution, and analyze DNS and ICMP packet exchanges to better understand the name resolution process. 
+
+<img width="736" height="429" alt="Screenshot 2026-11-27 at 1 17 57 PM (2)" src="https://github.com/user-attachments/assets/589a6640-8035-466b-8486-f41fb3ef7375" />
+
 
 
 
@@ -19,53 +20,57 @@ My job is to configure all the routers in network and enable OSPF on them so tha
 
 ## Steps Taken
 
-### 1. Configure the connection between the newly added R1 and R2
-
-I first checked the running-config on both routers and I saw that the connection is shutdown and no ip address has been configured on the interfaces. So I first added the IP address 192.168.12.1 and 192.168.168.12.2 on the serial connection interfaces resptfully. Then I turned on the interfaces with the "no shutdown" command.
-
-<img width="396" height="93" alt="Screenshot 2026-05-13 at 1 03 32 PM" src="https://github.com/user-attachments/assets/cf49974b-b4b1-4382-9539-5046b854d09b" />
-
-<img width="761" height="146" alt="Screenshot 2026-05-13 at 1 02 27 PM" src="https://github.com/user-attachments/assets/3baafae7-3eea-4f41-a8fb-cdfae57997e0" />
+### Step 1: Configure a Default Route on R1
+I started by configuring a default static route on R1 to allow traffic destined for external networks to be forwarded toward the Internet. I entered the following command in global configuration mode:
+R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.2
 
 
+I then used the show ip route command to verify that the default route was added to the routing table.
 
-
-### 2. Configure the serial connection between R1 and R2
-
-I was asked to change the clock rate of the serial connection to 128000. In a serial connection, one end of the cable is the Data Communications Equipment (DCE) function and the other side functions as the Data Terminal Equipment (DTE). The DCE side needs to specify the clock rate (speed) of the connection. I checked the serial connection configuration on both routers using the "show controller" command. I saw that R1 has the DCE side. so I configured the speed of the interface using the "clock rate" command.
-
-<img width="905" height="646" alt="Screenshot 2026-05-13 at 1 15 31 PM (2)" src="https://github.com/user-attachments/assets/7935ea6b-a181-43eb-9e85-fd041b2e67d1" />
-
-
-
-### 3. Configure OSPF on R1 and R2
-
-I then enabled OSPF on each interface of each router by going into the interface and applying the "ip ospf 1 area 0" command in the CLI. I added a "passive-interface" command on the routers connected to end hosts so that no unnecessary OSPF traffic is being sent.
-
-<img width="840" height="154" alt="Screenshot 2026-05-13 at 1 19 45 PM (2)" src="https://github.com/user-attachments/assets/2f800f97-32ba-4987-821c-0099145e421d" />
+<img width="917" height="846" alt="Screenshot 2026-11-27 at 1 27 24 PM (2)" src="https://github.com/user-attachments/assets/8385775e-4780-47d5-8b3f-16a658857b67" />
 
 
 
 
-### 4. Configure the reference bandwidth on each router so a FastEthernet interface has a cost of 100.
 
-The OSPF cost is calculated by dividing the reference bandwidth by the interface's bandwidth. The default reference bandwidth is 100 mps. If I calculate the cost of an OSPF, and the value is less than one, the cost will be converted to one. So the default cost of an Ethernet interface will be 10 (100 mps / 10 mps). The default cost of a Gigabit interface would be one (100 mps / 1000 mps). Our job is to make sure that a FastEthernet interface has a cost of 100. And every router in the network has to have a matching reference bandwidth. So I changed the reference bandwidth to 10,000 using this command "auto-cost reference-bandwidth."
+### Step 2: Configure DNS on End Devices
+Next, I configured PC1, PC2, and PC3 to use Cloudflare's public DNS server (1.1.1.1). I accessed the IP Configuration settings on each PC and entered the DNS server address. This allows the devices to resolve domain names into IP addresses.
 
-<img width="925" height="73" alt="Screenshot 2026-05-11 at 3 00 45 PM" src="https://github.com/user-attachments/assets/d3e4a430-c42a-4768-99c7-40b1582a8a00" />
+<img width="1920" height="1080" alt="Screenshot 2026-11-27 at 1 35 48 PM (2)" src="https://github.com/user-attachments/assets/db8f2d98-f716-4ad9-9921-deb0f4afa25e" />
 
 
-### 5. Configure R1 as an ASBR that advertises a default route in to the OSPF domain.
 
-I applied a "default-information originate" command into R1 which turns the Router into an ASBR.
 
-<img width="716" height="172" alt="Screenshot 2026-05-11 at 3 00 36 PM" src="https://github.com/user-attachments/assets/cbb2e5a0-3225-4015-a827-f172d62b02c7" />
+### Step 3: Configure DNS on R1
+After configuring the end devices, I configured R1 to use the same DNS server by entering the following command:
+R1(config)# ip name-server 1.1.1.1. This allows R1 to perform DNS lookups when resolving hostnames that are not already in its local host table. I then created static host entries on R1 for the router and all three PCs using the ip host command. This allows R1 to resolve locally configured hostnames without querying an external DNS server. I used the show hosts command to verify the configured host entries.
 
-I also created a default route in R1 so that the routers and the PC can connect to the Internet using the "ip route" command and connecting it to the ISPR device as the next route.
 
-<img width="824" height="126" alt="Screenshot 2026-05-11 at 3 17 07 PM" src="https://github.com/user-attachments/assets/83a8a9a5-9703-4378-8e94-64cabfc861df" />
+<img width="456" height="116" alt="Screenshot 2026-11-27 at 1 42 23 PM (2)" src="https://github.com/user-attachments/assets/6fdb16c3-7790-4ebd-a5f0-0893883749b1" />
+<img width="858" height="332" alt="Screenshot 2026-11-27 at 2 05 23 PM (2)" src="https://github.com/user-attachments/assets/4c000ee8-032e-4afc-9ed5-ea8315acd782" />
 
-### 6. Check the routing tables of R4.
 
-The routing table in R4 shows that a default route was configured in the network by the verification "Gateway of last resort is 10.0.24.1 to network 0.0.0.0." The Router also shows the default route was configured by the route "O*E2 0.0.0.0/0 [110/1] via 10.0.24.1, 00:18:39, FastEthernet1/0."
 
-<img width="844" height="533" alt="Screenshot 2026-05-11 at 3 18 56 PM" src="https://github.com/user-attachments/assets/6d208af5-46fa-4fbe-b157-b262b37f5af4" />
+
+
+
+### Step 4: Verify Local Hostname Resolution
+To test the static host entries, I initiated a ping from R1 to PC1 using its hostname instead of its IP address.
+R1# ping PC1
+
+
+The purpose of this test was to verify that R1 could resolve PC1's hostname using its local host table and establish connectivity.
+
+<img width="821" height="149" alt="Screenshot 2026-11-27 at 1 45 01 PM (2)" src="https://github.com/user-attachments/assets/34b92d12-f977-438e-b370-d8002e2ee35e" />
+
+
+
+### Step 6: Analyze DNS and ICMP Traffic
+For the final step, I switched Cisco Packet Tracer to Simulation Mode and initiated a ping to youtube.com from PC1.
+C:\> ping youtube.com
+
+
+I used the Simulation Event List to examine the DNS query and response process, followed by the ICMP traffic. This helped me understand how a device resolves a domain name into an IP address before attempting to communicate with the destination.
+
+<img width="823" height="657" alt="Screenshot 2026-11-27 at 1 54 23 PM (2)" src="https://github.com/user-attachments/assets/f112f1ec-a66a-4d5d-96e8-040cde413d65" />
+
